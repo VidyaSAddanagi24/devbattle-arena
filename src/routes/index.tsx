@@ -181,7 +181,7 @@ function BattlePage() {
   const oppPassed = Math.round((oppProgress / 100) * tests.length);
   const lowTime = secondsLeft < 60;
 
-  const lines = code.split("\n");
+  const lines: string[] = code.split("\n");
 
   const showToast = (msg: string) => {
     setToast(msg);
