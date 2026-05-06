@@ -8,7 +8,16 @@ export const Route = createFileRoute("/")({
   component: BattlePage,
 });
 
-const STARTER_CODE = `function twoSum(nums, target) {
+type LangId = "javascript" | "typescript" | "python" | "cpp" | "java" | "go" | "rust";
+
+type LangDef = { id: LangId; label: string; ext: string; starter: string };
+
+const LANGUAGES: LangDef[] = [
+  {
+    id: "javascript",
+    label: "JavaScript",
+    ext: "js",
+    starter: `function twoSum(nums, target) {
   const map = new Map();
   for (let i = 0; i < nums.length; i++) {
     const c = target - nums[i];
@@ -16,7 +25,104 @@ const STARTER_CODE = `function twoSum(nums, target) {
     map.set(nums[i], i);
   }
   return [];
-}`;
+}`,
+  },
+  {
+    id: "typescript",
+    label: "TypeScript",
+    ext: "ts",
+    starter: `function twoSum(nums: number[], target: number): number[] {
+  const map = new Map<number, number>();
+  for (let i = 0; i < nums.length; i++) {
+    const c = target - nums[i];
+    if (map.has(c)) return [map.get(c)!, i];
+    map.set(nums[i], i);
+  }
+  return [];
+}`,
+  },
+  {
+    id: "python",
+    label: "Python",
+    ext: "py",
+    starter: `def two_sum(nums, target):
+    seen = {}
+    for i, n in enumerate(nums):
+        c = target - n
+        if c in seen:
+            return [seen[c], i]
+        seen[n] = i
+    return []`,
+  },
+  {
+    id: "cpp",
+    label: "C++",
+    ext: "cpp",
+    starter: `#include <vector>
+#include <unordered_map>
+using namespace std;
+
+vector<int> twoSum(vector<int>& nums, int target) {
+    unordered_map<int,int> m;
+    for (int i = 0; i < (int)nums.size(); i++) {
+        int c = target - nums[i];
+        if (m.count(c)) return {m[c], i};
+        m[nums[i]] = i;
+    }
+    return {};
+}`,
+  },
+  {
+    id: "java",
+    label: "Java",
+    ext: "java",
+    starter: `import java.util.*;
+
+class Solution {
+    public int[] twoSum(int[] nums, int target) {
+        Map<Integer, Integer> map = new HashMap<>();
+        for (int i = 0; i < nums.length; i++) {
+            int c = target - nums[i];
+            if (map.containsKey(c)) return new int[]{ map.get(c), i };
+            map.put(nums[i], i);
+        }
+        return new int[]{};
+    }
+}`,
+  },
+  {
+    id: "go",
+    label: "Go",
+    ext: "go",
+    starter: `func twoSum(nums []int, target int) []int {
+    m := map[int]int{}
+    for i, n := range nums {
+        if j, ok := m[target-n]; ok {
+            return []int{j, i}
+        }
+        m[n] = i
+    }
+    return nil
+}`,
+  },
+  {
+    id: "rust",
+    label: "Rust",
+    ext: "rs",
+    starter: `use std::collections::HashMap;
+
+pub fn two_sum(nums: Vec<i32>, target: i32) -> Vec<i32> {
+    let mut map = HashMap::new();
+    for (i, &n) in nums.iter().enumerate() {
+        if let Some(&j) = map.get(&(target - n)) {
+            return vec![j as i32, i as i32];
+        }
+        map.insert(n, i);
+    }
+    vec![]
+}`,
+  },
+];
 
 type TestStatus = "pass" | "fail" | "pending" | "running";
 type TestCase = { name: string; status: TestStatus };
