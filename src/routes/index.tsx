@@ -1,26 +1,214 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Play, Send, CheckCircle2, XCircle, Circle, Clock, Zap } from "lucide-react";
+import { PlayerCard } from "@/components/PlayerCard";
+import { MatchResultModal } from "@/components/MatchResultModal";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: BattlePage,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+const STARTER_CODE = `function twoSum(nums, target) {
+  const map = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    const c = target - nums[i];
+    if (map.has(c)) return [map.get(c), i];
+    map.set(nums[i], i);
+  }
+  return [];
+}`;
+
+const TEST_CASES = [
+  { name: "nums=[2,7,11,15], target=9", status: "pass" as const },
+  { name: "nums=[3,2,4], target=6", status: "pass" as const },
+  { name: "nums=[3,3], target=6", status: "pass" as const },
+  { name: "nums=[1,2,3,4,5], target=9", status: "fail" as const },
+  { name: "Hidden test #5", status: "pending" as const },
+  { name: "Hidden test #6", status: "pending" as const },
+];
+
+function BattlePage() {
+  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
+  const [code, setCode] = useState(STARTER_CODE);
+  const [oppProgress, setOppProgress] = useState(33);
+  const [oppTyping, setOppTyping] = useState(true);
+  const [showResult, setShowResult] = useState(false);
+
+  useEffect(() => {
+    const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
+    const p = setInterval(() => {
+      setOppProgress((v) => Math.min(100, v + Math.random() * 6));
+      setOppTyping(Math.random() > 0.3);
+    }, 2200);
+    return () => { clearInterval(t); clearInterval(p); };
+  }, []);
+
+  const time = useMemo(() => {
+    const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+    const s = String(secondsLeft % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }, [secondsLeft]);
+
+  const passed = TEST_CASES.filter((t) => t.status === "pass").length;
+  const myProgress = (passed / TEST_CASES.length) * 100;
+  const oppPassed = Math.round((oppProgress / 100) * TEST_CASES.length);
+  const lowTime = secondsLeft < 60;
+
+  const lines = code.split("\n");
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="max-w-7xl mx-auto px-4 py-6">
+      {/* Top arena bar */}
+      <div className="rounded-2xl border border-border bg-card/70 backdrop-blur shadow-card p-4 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+        <PlayerCard
+          name="You"
+          rating={1842}
+          rank="Diamond"
+          accent="blue"
+          progress={myProgress}
+          passed={passed}
+          total={TEST_CASES.length}
+        />
+        <div className="flex flex-col items-center">
+          <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--neon-green)] animate-blink" />
+            Live · Round 1
+          </div>
+          <div
+            className={`font-mono text-4xl md:text-5xl font-bold tabular-nums tracking-tight ${
+              lowTime ? "text-destructive animate-pulse" : "text-gradient-primary"
+            }`}
+          >
+            <Clock className="inline -mt-1 mr-2" size={28} />
+            {time}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">Best of 1 · Two Sum</div>
+        </div>
+        <PlayerCard
+          name="ByteWolf"
+          rating={1908}
+          rank="Master"
+          align="right"
+          accent="purple"
+          progress={oppProgress}
+          passed={oppPassed}
+          total={TEST_CASES.length}
+          typing={oppTyping}
+        />
+      </div>
+
+      {/* Split panels */}
+      <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Problem */}
+        <section className="rounded-2xl border border-border bg-card/70 backdrop-blur shadow-card overflow-hidden flex flex-col min-h-[560px]">
+          <div className="px-5 py-3 border-b border-border flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono text-muted-foreground">#1</span>
+              <h2 className="font-semibold">Two Sum</h2>
+              <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-[var(--neon-green)]/15 text-[var(--neon-green)] border border-[var(--neon-green)]/30">
+                Easy
+              </span>
+            </div>
+            <div className="text-xs text-muted-foreground flex items-center gap-3">
+              <span><Zap size={12} className="inline -mt-0.5" /> 100 pts</span>
+              <span>⏱ 15:00</span>
+            </div>
+          </div>
+          <div className="p-5 overflow-y-auto text-sm leading-relaxed space-y-4">
+            <p>
+              Given an array of integers <code className="font-mono text-[var(--neon-blue)]">nums</code> and an integer{" "}
+              <code className="font-mono text-[var(--neon-blue)]">target</code>, return <em>indices of the two numbers</em> such that they add up to target.
+            </p>
+            <p className="text-muted-foreground">
+              You may assume that each input has exactly one solution, and you may not use the same element twice.
+            </p>
+            <div>
+              <h3 className="font-semibold text-sm mb-2">Example 1</h3>
+              <pre className="font-mono text-xs bg-background/60 border border-border rounded-lg p-3 overflow-x-auto">
+{`Input:  nums = [2,7,11,15], target = 9
+Output: [0,1]
+Explain: nums[0] + nums[1] == 9`}
+              </pre>
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm mb-2">Constraints</h3>
+              <ul className="list-disc list-inside text-muted-foreground space-y-1 text-xs">
+                <li>2 ≤ nums.length ≤ 10⁴</li>
+                <li>-10⁹ ≤ nums[i] ≤ 10⁹</li>
+                <li>Only one valid answer exists.</li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm mb-2">Follow-up</h3>
+              <p className="text-muted-foreground text-xs">
+                Can you come up with an algorithm that is less than O(n²) time complexity?
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Editor */}
+        <section className="rounded-2xl border border-border bg-card/70 backdrop-blur shadow-card overflow-hidden flex flex-col min-h-[560px]">
+          <div className="px-4 py-2.5 border-b border-border flex items-center justify-between bg-background/40">
+            <div className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-full bg-destructive/70" />
+              <span className="h-3 w-3 rounded-full bg-warning/80" style={{ background: "var(--warning)" }} />
+              <span className="h-3 w-3 rounded-full bg-[var(--neon-green)]" />
+              <span className="ml-3 text-xs font-mono text-muted-foreground">solution.js</span>
+            </div>
+            <select className="bg-secondary/60 border border-border rounded-md text-xs px-2 py-1 outline-none">
+              <option>JavaScript</option>
+              <option>Python</option>
+              <option>TypeScript</option>
+              <option>C++</option>
+            </select>
+          </div>
+          <div className="flex-1 grid grid-cols-[44px_1fr] font-mono text-sm overflow-hidden">
+            <div className="bg-background/40 text-muted-foreground/70 text-right pr-2 py-3 select-none border-r border-border">
+              {lines.map((_, i) => (
+                <div key={i} className="leading-6">{i + 1}</div>
+              ))}
+            </div>
+            <textarea
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              spellCheck={false}
+              className="bg-transparent outline-none resize-none p-3 leading-6 text-foreground caret-[var(--neon-blue)]"
+            />
+          </div>
+          {/* Test results */}
+          <div className="border-t border-border bg-background/40 max-h-44 overflow-y-auto">
+            <div className="px-4 py-2 text-[10px] uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+              <span>Test Cases</span>
+              <span className="font-mono">{passed}/{TEST_CASES.length} passed</span>
+            </div>
+            <ul className="px-2 pb-2 space-y-1">
+              {TEST_CASES.map((t) => (
+                <li key={t.name} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-secondary/50 text-xs font-mono">
+                  {t.status === "pass" && <CheckCircle2 size={14} className="text-[var(--neon-green)]" />}
+                  {t.status === "fail" && <XCircle size={14} className="text-destructive" />}
+                  {t.status === "pending" && <Circle size={14} className="text-muted-foreground" />}
+                  <span className="truncate">{t.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {/* Actions */}
+          <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-2">
+            <button className="inline-flex items-center gap-2 h-10 px-4 rounded-md border border-border hover:bg-secondary text-sm font-medium">
+              <Play size={14} /> Run code
+            </button>
+            <button
+              onClick={() => setShowResult(true)}
+              className="inline-flex items-center gap-2 h-10 px-5 rounded-md bg-gradient-primary text-sm font-semibold text-primary-foreground glow-blue hover:brightness-110 transition"
+            >
+              <Send size={14} /> Submit
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <MatchResultModal open={showResult} onClose={() => setShowResult(false)} result="win" />
     </div>
   );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
 }
