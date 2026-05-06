@@ -18,13 +18,16 @@ const STARTER_CODE = `function twoSum(nums, target) {
   return [];
 }`;
 
-const TEST_CASES = [
-  { name: "nums=[2,7,11,15], target=9", status: "pass" as const },
-  { name: "nums=[3,2,4], target=6", status: "pass" as const },
-  { name: "nums=[3,3], target=6", status: "pass" as const },
-  { name: "nums=[1,2,3,4,5], target=9", status: "fail" as const },
-  { name: "Hidden test #5", status: "pending" as const },
-  { name: "Hidden test #6", status: "pending" as const },
+type TestStatus = "pass" | "fail" | "pending" | "running";
+type TestCase = { name: string; status: TestStatus };
+
+const INITIAL_TESTS: TestCase[] = [
+  { name: "nums=[2,7,11,15], target=9", status: "pass" },
+  { name: "nums=[3,2,4], target=6", status: "pass" },
+  { name: "nums=[3,3], target=6", status: "pass" },
+  { name: "nums=[1,2,3,4,5], target=9", status: "fail" },
+  { name: "Hidden test #5", status: "pending" },
+  { name: "Hidden test #6", status: "pending" },
 ];
 
 function BattlePage() {
