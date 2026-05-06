@@ -8,7 +8,7 @@ export const Route = createFileRoute("/")({
   component: BattlePage,
 });
 
-type LangId = "javascript" | "typescript" | "python" | "cpp" | "java" | "go" | "rust";
+type LangId = "javascript" | "typescript" | "python" | "c" | "cpp" | "java" | "go" | "rust";
 
 type LangDef = { id: LangId; label: string; ext: string; starter: string };
 
@@ -53,6 +53,27 @@ const LANGUAGES: LangDef[] = [
             return [seen[c], i]
         seen[n] = i
     return []`,
+  },
+  {
+    id: "c",
+    label: "C",
+    ext: "c",
+    starter: `#include <stdlib.h>
+
+int* twoSum(int* nums, int numsSize, int target, int* returnSize) {
+    for (int i = 0; i < numsSize; i++) {
+        for (int j = i + 1; j < numsSize; j++) {
+            if (nums[i] + nums[j] == target) {
+                int* res = (int*)malloc(2 * sizeof(int));
+                res[0] = i; res[1] = j;
+                *returnSize = 2;
+                return res;
+            }
+        }
+    }
+    *returnSize = 0;
+    return NULL;
+}`,
   },
   {
     id: "cpp",
