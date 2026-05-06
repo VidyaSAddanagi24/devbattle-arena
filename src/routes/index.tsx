@@ -138,7 +138,21 @@ const INITIAL_TESTS: TestCase[] = [
 
 function BattlePage() {
   const [secondsLeft, setSecondsLeft] = useState(15 * 60);
-  const [code, setCode] = useState(STARTER_CODE);
+  const [langId, setLangId] = useState<LangId>("javascript");
+  const lang = LANGUAGES.find((l) => l.id === langId)!;
+  const [code, setCode] = useState<string>(lang.starter);
+  const [dirty, setDirty] = useState(false);
+
+  const handleLangChange = (id: LangId) => {
+    const next = LANGUAGES.find((l) => l.id === id)!;
+    if (dirty) {
+      const ok = typeof window !== "undefined" ? window.confirm("Switch language and reset your code?") : true;
+      if (!ok) return;
+    }
+    setLangId(id);
+    setCode(next.starter);
+    setDirty(false);
+  };
   const [oppProgress, setOppProgress] = useState(33);
   const [oppTyping, setOppTyping] = useState(true);
   const [showResult, setShowResult] = useState(false);
@@ -311,13 +325,17 @@ Explain: nums[0] + nums[1] == 9`}
               <span className="h-3 w-3 rounded-full bg-destructive/70" />
               <span className="h-3 w-3 rounded-full bg-warning/80" style={{ background: "var(--warning)" }} />
               <span className="h-3 w-3 rounded-full bg-[var(--neon-green)]" />
-              <span className="ml-3 text-xs font-mono text-muted-foreground">solution.js</span>
+              <span className="ml-3 text-xs font-mono text-muted-foreground">solution.{lang.ext}</span>
             </div>
-            <select className="bg-secondary/60 border border-border rounded-md text-xs px-2 py-1 outline-none">
-              <option>JavaScript</option>
-              <option>Python</option>
-              <option>TypeScript</option>
-              <option>C++</option>
+            <select
+              value={langId}
+              onChange={(e) => handleLangChange(e.target.value as LangId)}
+              className="bg-secondary/60 border border-border rounded-md text-xs px-2 py-1 outline-none focus:border-[var(--neon-blue)] cursor-pointer"
+              aria-label="Programming language"
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.id} value={l.id}>{l.label}</option>
+              ))}
             </select>
           </div>
           <div className="flex-1 grid grid-cols-[44px_1fr] font-mono text-sm overflow-hidden">
@@ -328,7 +346,7 @@ Explain: nums[0] + nums[1] == 9`}
             </div>
             <textarea
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => { setCode(e.target.value); setDirty(true); }}
               spellCheck={false}
               className="bg-transparent outline-none resize-none p-3 leading-6 text-foreground caret-[var(--neon-blue)]"
             />
