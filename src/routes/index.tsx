@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Play, Send, CheckCircle2, XCircle, Circle, Clock, Zap } from "lucide-react";
+import { Play, Send, CheckCircle2, XCircle, Circle, Clock, Zap, Loader2 } from "lucide-react";
 import { PlayerCard } from "@/components/PlayerCard";
 import { MatchResultModal } from "@/components/MatchResultModal";
 
@@ -18,13 +18,16 @@ const STARTER_CODE = `function twoSum(nums, target) {
   return [];
 }`;
 
-const TEST_CASES = [
-  { name: "nums=[2,7,11,15], target=9", status: "pass" as const },
-  { name: "nums=[3,2,4], target=6", status: "pass" as const },
-  { name: "nums=[3,3], target=6", status: "pass" as const },
-  { name: "nums=[1,2,3,4,5], target=9", status: "fail" as const },
-  { name: "Hidden test #5", status: "pending" as const },
-  { name: "Hidden test #6", status: "pending" as const },
+type TestStatus = "pass" | "fail" | "pending" | "running";
+type TestCase = { name: string; status: TestStatus };
+
+const INITIAL_TESTS: TestCase[] = [
+  { name: "nums=[2,7,11,15], target=9", status: "pass" },
+  { name: "nums=[3,2,4], target=6", status: "pass" },
+  { name: "nums=[3,3], target=6", status: "pass" },
+  { name: "nums=[1,2,3,4,5], target=9", status: "fail" },
+  { name: "Hidden test #5", status: "pending" },
+  { name: "Hidden test #6", status: "pending" },
 ];
 
 function BattlePage() {
@@ -33,6 +36,10 @@ function BattlePage() {
   const [oppProgress, setOppProgress] = useState(33);
   const [oppTyping, setOppTyping] = useState(true);
   const [showResult, setShowResult] = useState(false);
+  const [tests, setTests] = useState<TestCase[]>(INITIAL_TESTS);
+  const [running, setRunning] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
@@ -49,12 +56,56 @@ function BattlePage() {
     return `${m}:${s}`;
   }, [secondsLeft]);
 
-  const passed = TEST_CASES.filter((t) => t.status === "pass").length;
-  const myProgress = (passed / TEST_CASES.length) * 100;
-  const oppPassed = Math.round((oppProgress / 100) * TEST_CASES.length);
+  const passed = tests.filter((t) => t.status === "pass").length;
+  const myProgress = (passed / tests.length) * 100;
+  const oppPassed = Math.round((oppProgress / 100) * tests.length);
   const lowTime = secondsLeft < 60;
 
   const lines = code.split("\n");
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
+
+  const handleRun = async () => {
+    if (running || submitting) return;
+    setRunning(true);
+    // Mark visible tests as running
+    setTests((prev) => prev.map((t) => (t.status === "pending" ? t : { ...t, status: "running" })));
+    // Simulate sequential test execution
+    for (let i = 0; i < INITIAL_TESTS.length; i++) {
+      await new Promise((r) => setTimeout(r, 350));
+      setTests((prev) => {
+        const next = [...prev];
+        const original = INITIAL_TESTS[i];
+        next[i] = { ...next[i], status: original.status === "pending" ? "pending" : original.status };
+        return next;
+      });
+    }
+    setRunning(false);
+    showToast("Sample tests finished");
+  };
+
+  const handleSubmit = async () => {
+    if (running || submitting) return;
+    setSubmitting(true);
+    setTests((prev) => prev.map((t) => ({ ...t, status: "running" })));
+    // Reveal hidden tests one by one
+    for (let i = 0; i < INITIAL_TESTS.length; i++) {
+      await new Promise((r) => setTimeout(r, 400));
+      setTests((prev) => {
+        const next = [...prev];
+        // hidden tests pass on submit
+        const finalStatus: TestStatus =
+          INITIAL_TESTS[i].status === "pending" ? "pass" : INITIAL_TESTS[i].status;
+        next[i] = { ...next[i], status: finalStatus };
+        return next;
+      });
+    }
+    setSubmitting(false);
+    setShowResult(true);
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6">
@@ -67,7 +118,7 @@ function BattlePage() {
           accent="blue"
           progress={myProgress}
           passed={passed}
-          total={TEST_CASES.length}
+          total={tests.length}
         />
         <div className="flex flex-col items-center">
           <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
@@ -92,7 +143,7 @@ function BattlePage() {
           accent="purple"
           progress={oppProgress}
           passed={oppPassed}
-          total={TEST_CASES.length}
+          total={tests.length}
           typing={oppTyping}
         />
       </div>
@@ -180,14 +231,15 @@ Explain: nums[0] + nums[1] == 9`}
           <div className="border-t border-border bg-background/40 max-h-44 overflow-y-auto">
             <div className="px-4 py-2 text-[10px] uppercase tracking-wider text-muted-foreground flex items-center justify-between">
               <span>Test Cases</span>
-              <span className="font-mono">{passed}/{TEST_CASES.length} passed</span>
+              <span className="font-mono">{passed}/{tests.length} passed</span>
             </div>
             <ul className="px-2 pb-2 space-y-1">
-              {TEST_CASES.map((t) => (
+              {tests.map((t) => (
                 <li key={t.name} className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-secondary/50 text-xs font-mono">
                   {t.status === "pass" && <CheckCircle2 size={14} className="text-[var(--neon-green)]" />}
                   {t.status === "fail" && <XCircle size={14} className="text-destructive" />}
                   {t.status === "pending" && <Circle size={14} className="text-muted-foreground" />}
+                  {t.status === "running" && <Loader2 size={14} className="text-[var(--neon-blue)] animate-spin" />}
                   <span className="truncate">{t.name}</span>
                 </li>
               ))}
@@ -195,20 +247,33 @@ Explain: nums[0] + nums[1] == 9`}
           </div>
           {/* Actions */}
           <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-2">
-            <button className="inline-flex items-center gap-2 h-10 px-4 rounded-md border border-border hover:bg-secondary text-sm font-medium">
-              <Play size={14} /> Run code
+            <button
+              onClick={handleRun}
+              disabled={running || submitting}
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-md border border-border hover:bg-secondary text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+              {running ? "Running..." : "Run code"}
             </button>
             <button
-              onClick={() => setShowResult(true)}
-              className="inline-flex items-center gap-2 h-10 px-5 rounded-md bg-gradient-primary text-sm font-semibold text-primary-foreground glow-blue hover:brightness-110 transition"
+              onClick={handleSubmit}
+              disabled={running || submitting}
+              className="inline-flex items-center gap-2 h-10 px-5 rounded-md bg-gradient-primary text-sm font-semibold text-primary-foreground glow-blue hover:brightness-110 transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <Send size={14} /> Submit
+              {submitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+              {submitting ? "Submitting..." : "Submit"}
             </button>
           </div>
         </section>
       </div>
 
       <MatchResultModal open={showResult} onClose={() => setShowResult(false)} result="win" />
+
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-md bg-card border border-border shadow-card text-sm">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
